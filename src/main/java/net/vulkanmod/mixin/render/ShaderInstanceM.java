@@ -1,5 +1,7 @@
 package net.vulkanmod.mixin.render;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.shaders.Program;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -30,6 +32,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
@@ -269,6 +272,12 @@ public class ShaderInstanceM implements ShaderMixed {
 
     private void createLegacyShader(ResourceProvider resourceProvider, VertexFormat format) {
         try {
+            // The loadNames redirect may not apply in production (require = 0), leaving paths null.
+            // Derive them from the mod's own shader JSON so external shaders with real GLSL still convert.
+            if (this.vsPath == null || this.fsName == null) {
+                deriveLegacyShaderPaths(resourceProvider);
+            }
+
             String vertPath = this.vsPath + ".vsh";
             Resource resource = resourceProvider.getResourceOrThrow(ResourceLocation.tryParse(vertPath));
             InputStream inputStream = resource.open();
@@ -302,6 +311,33 @@ public class ShaderInstanceM implements ShaderMixed {
             Initializer.LOGGER.error("[VM-DBG] createLegacyShader FAILED for '{}' (vsPath={}): {}", this.f_173300_, this.vsPath, e.toString(), e);
             createFallbackShader(format);
         }
+    }
+
+    private void deriveLegacyShaderPaths(ResourceProvider resourceProvider) {
+        ResourceLocation shaderId = ResourceLocation.tryParse(this.f_173300_);
+        if (shaderId == null) {
+            return;
+        }
+
+        ResourceLocation jsonLocation = shaderId.withPath("shaders/core/%s.json".formatted(shaderId.getPath()));
+        try (InputStream is = resourceProvider.getResourceOrThrow(jsonLocation).open()) {
+            JsonObject json = JsonParser.parseReader(new InputStreamReader(is, StandardCharsets.UTF_8)).getAsJsonObject();
+            this.vsPath = legacyProgramPath(json.get("vertex").getAsString());
+            this.fsName = legacyProgramPath(json.get("fragment").getAsString());
+            Initializer.LOGGER.info("[VM-DBG] derived legacy shader paths for '{}': vsh={}, fsh={}",
+                    this.f_173300_, this.vsPath, this.fsName);
+        } catch (Exception e) {
+            Initializer.LOGGER.warn("[VM-DBG] could not derive legacy shader paths for '{}': {}", this.f_173300_, e.toString());
+        }
+    }
+
+    private static String legacyProgramPath(String programName) {
+        ResourceLocation loc = ResourceLocation.tryParse(programName);
+        if (loc == null) {
+            return programName;
+        }
+
+        return loc.withPath("shaders/core/%s".formatted(loc.getPath())).toString();
     }
 
                                                                                                    
