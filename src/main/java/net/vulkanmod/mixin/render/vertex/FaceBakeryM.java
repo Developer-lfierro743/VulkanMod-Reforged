@@ -23,19 +23,7 @@ public class FaceBakeryM {
        
               
        
-    @Overwrite(remap = false)
-    private float[] m_111592_(Vector3f vector3f, Vector3f vector3f2) {
-        float[] fs = new float[Direction.values().length];
-        fs[FaceInfo.Constants.MIN_X] = vector3f.x() * d;
-        fs[FaceInfo.Constants.MIN_Y] = vector3f.y() * d;
-        fs[FaceInfo.Constants.MIN_Z] = vector3f.z() * d;
-        fs[FaceInfo.Constants.MAX_X] = vector3f2.x()* d;
-        fs[FaceInfo.Constants.MAX_Y] = vector3f2.y()* d;
-        fs[FaceInfo.Constants.MAX_Z] = vector3f2.z()* d;
-        return fs;
-    }
 
-       
               
        
     @Overwrite(remap = false)
