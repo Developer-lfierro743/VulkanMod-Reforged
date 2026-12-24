@@ -21,3 +21,15 @@ float fog_distance(vec3 pos, int shape) {
         return max(distXZ, distY);
     }
 }
+
+// 1.19.3+ Mojang signature used by Create, Mantle and Mekanism core shaders
+float fog_distance(mat4 modelViewMat, vec3 pos, int shape) {
+    if (shape == 0) {
+        return length((modelViewMat * vec4(pos, 1.0)).xyz);
+    } else {
+        vec3 transformedPos = (modelViewMat * vec4(pos, 1.0)).xyz;
+        float distXZ = length(transformedPos.xz);
+        float distY = abs(transformedPos.y);
+        return max(distXZ, distY);
+    }
+}
